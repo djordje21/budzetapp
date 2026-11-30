@@ -1,5 +1,5 @@
 // Ekran za prijavu (kad je uključena zajednička baza).
-import * as Sync from '../sync.js?v=20261108210214';
+import * as Sync from '../sync.js?v=20261130171853';
 
 export function renderLogin(el, onDone) {
   document.body.classList.add('auth');
@@ -41,7 +41,7 @@ export function renderLogin(el, onDone) {
       err.textContent =
         m === 'NOT_MEMBER' ? 'Ovaj nalog nema pristup budžetu.'
         : /invalid login/i.test(m) ? 'Pogrešan email ili lozinka.'
-        : /fetch|network/i.test(m) ? 'Nema veze sa internetom. Pokušaj ponovo.'
+        : /fetch|network/i.test(m) ? (navigator.onLine ? 'Server ne odgovara. Možda je Supabase projekat pauziran — pokreni ga u Supabase-u (Restore project).' : 'Nema veze sa internetom. Pokušaj ponovo.')
         : 'Greška: ' + m;
       btn.disabled = false;
       btn.textContent = 'Prijavi se';

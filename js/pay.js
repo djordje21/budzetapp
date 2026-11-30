@@ -1,8 +1,8 @@
 // "Plaćeno" — stavka plana jednim dodirom postaje stvarni unos.
-import * as S from './store.js?v=20261108210214';
-import { todayISO, currentMonthKey, fmtNum, esc, monthLabel } from './util.js?v=20261108210214';
-import { txOfMonth } from './calc.js?v=20261108210214';
-import { toast, openSheet, confetti, burst } from './ui.js?v=20261108210214';
+import * as S from './store.js?v=20261130171853';
+import { todayISO, currentMonthKey, fmtNum, esc, monthLabel } from './util.js?v=20261130171853';
+import { txOfMonth } from './calc.js?v=20261130171853';
+import { toast, openSheet, confetti, burst } from './ui.js?v=20261130171853';
 
 // Koje stavke plana imaju dugme: prihodi, štednja i fiksni troškovi (rate, računi).
 export const isPayable = (item) => {
