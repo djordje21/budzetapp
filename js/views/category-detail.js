@@ -1,13 +1,13 @@
 // Detalj kategorije za mesec: plan, unosi i brze akcije (otvara se iz Pregleda).
-import { ico } from '../icons.js?v=20261228082714';
-import * as S from '../store.js?v=20261228082714';
-import { summarize } from '../calc.js?v=20261228082714';
-import { esc, fmt, fmtNum, monthLabel, currentMonthKey } from '../util.js?v=20261228082714';
-import { openSheet, animateBars, pct } from '../ui.js?v=20261228082714';
-import { openEntrySheet } from './entry.js?v=20261228082714';
-import { openQuickEntry } from './quick.js?v=20261228082714';
-import { openPlanItemSheet, openPlanItemActions } from './plan.js?v=20261228082714';
-import { txRow } from './istorija.js?v=20261228082714';
+import { ico } from '../icons.js?v=20261228082823';
+import * as S from '../store.js?v=20261228082823';
+import { summarize } from '../calc.js?v=20261228082823';
+import { esc, fmt, fmtNum, monthLabel, currentMonthKey } from '../util.js?v=20261228082823';
+import { openSheet, animateBars, pct } from '../ui.js?v=20261228082823';
+import { openEntrySheet } from './entry.js?v=20261228082823';
+import { openQuickEntry } from './quick.js?v=20261228082823';
+import { openPlanItemSheet, openPlanItemActions } from './plan.js?v=20261228082823';
+import { txRow } from './istorija.js?v=20261228082823';
 
 export function openCategoryDetail(key, catId) {
   const c = S.cat(catId);

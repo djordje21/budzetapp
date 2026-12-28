@@ -1,9 +1,9 @@
 // Podešavanja: korisnik, tema, kategorije, backup.
-import { ico } from '../icons.js?v=20261228082714';
-import * as S from '../store.js?v=20261228082714';
-import { esc, todayISO, fmtDate, isoOf } from '../util.js?v=20261228082714';
-import { openSheet, toast, confirmSheet } from '../ui.js?v=20261228082714';
-import * as Sync from '../sync.js?v=20261228082714';
+import { ico } from '../icons.js?v=20261228082823';
+import * as S from '../store.js?v=20261228082823';
+import { esc, fmtNum, todayISO, fmtDate, isoOf } from '../util.js?v=20261228082823';
+import { openSheet, toast, confirmSheet } from '../ui.js?v=20261228082823';
+import * as Sync from '../sync.js?v=20261228082823';
 
 // Jedan ekran, tri dela: Nalog, Kategorije, Podešavanja (bira se rutom iz menija).
 export function renderVise(el, ctx) {
@@ -86,8 +86,16 @@ function renderViseAll(el, ctx) {
       toast('Podaci ponovo preuzeti', 'ok');
     }
   });
+  el.querySelector('#rej-retry')?.addEventListener('click', async () => {
+    await Sync.retryRejected();
+    const left = Sync.getStatus().rejected;
+    toast(left ? 'Baza i dalje ne prihvata neke izmene' : 'Sačuvano ✅', left ? 'bad' : 'ok');
+  });
+  el.querySelector('#rej-drop')?.addEventListener('click', async () => {
+    if (await confirmSheet({ title: 'Odbaci ove izmene?', text: 'Neće biti sačuvane ni na jednom telefonu.', ok: 'Odbaci', danger: true })) Sync.dropRejected();
+  });
   el.querySelector('#logout')?.addEventListener('click', async () => {
-    const pending = Sync.getStatus().pending;
+    const pending = Sync.getStatus().pending + Sync.getStatus().rejected;
     const ok = await confirmSheet({ title: 'Odjavi se?', text: pending ? `<b>${pending} izmena još nije poslato u bazu</b> i biće izgubljeno.` : 'Podaci ostaju u bazi.', ok: 'Odjavi se', danger: !!pending });
     if (!ok) return;
     await Sync.signOut();
@@ -226,6 +234,10 @@ function accountBlock() {
           <span class="muted small">Poslednje čuvanje: ${when}${st.error ? '<br>' + esc(st.error) : ''}</span></span>
       </div>
       <div class="sync-row muted small">Tačkica na tvom krugu gore desno: 🟢 sačuvano · 🟡 čuva se / nema interneta · 🔴 greška</div>
+      ${st.rejected ? `<div class="hint hint-bad">Baza nije prihvatila ovo:
+        ${Sync.getRejected().map((r) => `<br><b>${esc(r.text)}</b>${r.amount != null ? ` · ${fmtNum(r.amount)} RSD` : ''}${r.date ? ` · ${esc(r.date)}` : ''}`).join('')}</div>
+      <button class="tool-row" id="rej-retry">🔁 Pokušaj ponovo da sačuvaš</button>
+      <button class="tool-row t-red" id="rej-drop">Odbaci ove izmene</button>` : ''}
       <button class="tool-row" id="sync-now">🔄 Osveži podatke</button>
       ${st.state === 'error' && st.pending ? '<button class="tool-row t-red" id="discard">⚠️ Odbaci neposlate izmene</button>' : ''}
       <button class="tool-row" id="logout">🚪 Odjavi se</button>

@@ -1,6 +1,6 @@
 // Prepoznavanje QR kodova: IPS (računi za struju, telefon...) i fiskalni račun (radnje, restorani).
-import * as S from './store.js?v=20261228082714';
-import { isoOf } from './util.js?v=20261228082714';
+import * as S from './store.js?v=20261228082823';
+import { isoOf } from './util.js?v=20261228082823';
 
 // ---- Ćirilica → latinica ----
 const CYR = { А: 'A', Б: 'B', В: 'V', Г: 'G', Д: 'D', Ђ: 'Đ', Е: 'E', Ж: 'Ž', З: 'Z', И: 'I', Ј: 'J', К: 'K', Л: 'L', Љ: 'Lj', М: 'M', Н: 'N', Њ: 'Nj', О: 'O', П: 'P', Р: 'R', С: 'S', Т: 'T', Ћ: 'Ć', У: 'U', Ф: 'F', Х: 'H', Ц: 'C', Ч: 'Č', Џ: 'Dž', Ш: 'Š' };
@@ -49,10 +49,12 @@ export function parseFiscal(url) {
     const requestedBy = ascii(1, 8), signedBy = ascii(9, 8);
     const counter = dv.getUint32(17, true);
     const amount = Number(dv.getBigUint64(25, true)) / 10000;
-    const ms = Number(dv.getBigUint64(33, true));
+    // Vreme: uzmi redosled bajtova koji daje smislen datum.
+    const okTime = (t) => t >= Date.UTC(2022, 0, 1) && t <= Date.now() + 864e5;
+    const ms = [false, true].map((le) => Number(dv.getBigUint64(33, le))).find(okTime) ?? NaN;
     const d = new Date(ms);
     // Provera smislenosti (ako format ne odgovara, ne izmišljamo podatke).
-    const plausible = amount > 0 && amount < 1e8 && d.getFullYear() >= 2022 && ms <= Date.now() + 864e5;
+    const plausible = amount > 0 && amount < 1e8 && okTime(ms);
     if (plausible) {
       out.amount = Math.round(amount * 100) / 100;
       out.date = isoOf(d);

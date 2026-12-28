@@ -1,13 +1,13 @@
 // Plan za mesec: očekivani prihodi, troškovi i štednja.
-import { ico } from '../icons.js?v=20261228082714';
-import * as S from '../store.js?v=20261228082714';
-import { summarize } from '../calc.js?v=20261228082714';
-import { esc, fmt, fmtNum, monthLabel, addMonths, digitsOnly, MONTH_GEN , dayLabel } from '../util.js?v=20261228082714';
-import { openSheet, toast, confirmSheet, moneyInput } from '../ui.js?v=20261228082714';
-import { isPayable, paidTx, payItem, PAY_LABELS } from '../pay.js?v=20261228082714';
-import { openEntrySheet } from './entry.js?v=20261228082714';
-import { openQuickEntry } from './quick.js?v=20261228082714';
-import { monthPhase } from '../calc.js?v=20261228082714';
+import { ico } from '../icons.js?v=20261228082823';
+import * as S from '../store.js?v=20261228082823';
+import { summarize } from '../calc.js?v=20261228082823';
+import { esc, fmt, fmtNum, monthLabel, addMonths, digitsOnly, MONTH_GEN , dayLabel } from '../util.js?v=20261228082823';
+import { openSheet, toast, confirmSheet, moneyInput } from '../ui.js?v=20261228082823';
+import { isPayable, paidTx, payItem, PAY_LABELS } from '../pay.js?v=20261228082823';
+import { openEntrySheet } from './entry.js?v=20261228082823';
+import { openQuickEntry } from './quick.js?v=20261228082823';
+import { monthPhase } from '../calc.js?v=20261228082823';
 
 // Sekcija kao padajući meni: naslov sa zbirom uvek vidljiv; zatvorene sekcije se trajno pamte.
 const SEC_KEY = 'budzet_sec_closed';
@@ -24,7 +24,6 @@ export function renderPlan(el, ctx) {
   const sum = summarize(key);
   const plan = sum.plan;
   const prevKey = addMonths(key, -1);
-  const isDec = key.endsWith('-12');
   const left = sum.balancePlan;
   const future = monthPhase(key) === 'future';
 
@@ -60,7 +59,7 @@ export function renderPlan(el, ctx) {
 
     ${sec('tools', 'Kopiranje plana', '', `<section class="card list">
       ${S.hasPlan(prevKey) && plan.length ? `<button class="tool-row" id="copy-prev2">📋 Zameni plan planom iz ${MONTH_GEN[Number(prevKey.slice(5)) - 1]}</button>` : ''}
-      ${!isDec && plan.length ? `<button class="tool-row" id="copy-fwd">⏭️ Kopiraj ovaj plan na sve mesece do kraja ${key.slice(0, 4)}.</button>` : ''}
+      ${plan.length ? `<button class="tool-row" id="copy-fwd">⏭️ Kopiraj ovaj plan na sve mesece do kraja ${S.forwardYear(key)}.</button>` : ''}
     </section>`)}
   `;
 
@@ -110,13 +109,13 @@ export function renderPlan(el, ctx) {
   el.querySelector('#copy-prev2')?.addEventListener('click', () => copyPrev(true));
   el.querySelector('#copy-fwd')?.addEventListener('click', async () => {
     const ok = await confirmSheet({
-      title: 'Kopiraj do kraja godine?',
-      text: `Plan za sve mesece posle ${MONTH_GEN[Number(key.slice(5)) - 1]} ${key.slice(0, 4)}. biće zamenjen ovim planom. Stvarni unosi se ne diraju.`,
+      title: `Kopiraj do kraja ${S.forwardYear(key)}.?`,
+      text: `Plan za sve mesece posle ${MONTH_GEN[Number(key.slice(5)) - 1]} ${key.slice(0, 4)}. do kraja ${S.forwardYear(key)}. biće zamenjen ovim planom. Stvarni unosi se ne diraju.`,
       ok: 'Kopiraj',
     });
     if (!ok) return;
     await S.copyPlanToRestOfYear(key);
-    toast('Plan kopiran do decembra', 'ok');
+    toast(`Plan kopiran do decembra ${S.forwardYear(key)}.`, 'ok');
   });
 }
 
@@ -158,7 +157,6 @@ export function openPlanItemSheet(key, item, kind = null, presetCat = null) {
     amount: item ? String(Math.round(item.amount)) : '',
     owner: item?.owner || 'zaj',
   };
-  const isDec = key.endsWith('-12');
 
   openSheet({
     title: item ? '✏️ Izmena plana' : group === 'out' ? 'Novi rashod' : group === 'var' ? 'Novi varijabilni rashod' : `Nova stavka plana — ${S.KINDS[kind].label.toLowerCase()}`,
@@ -186,8 +184,8 @@ export function openPlanItemSheet(key, item, kind = null, presetCat = null) {
         <div class="day-row"><input class="input day-input" id="p-day" inputmode="numeric" maxlength="2" placeholder="npr. 5"><span class="muted small" id="p-day-hint"></span></div>
       </div>
 
-      ${!isDec ? `<label class="check"><input type="checkbox" id="p-fwd" ${item ? '' : 'checked'}>
-        <span>${item ? 'Primeni izmenu i na naredne mesece' : 'Dodaj i u naredne mesece'} do kraja ${key.slice(0, 4)}.</span></label>` : ''}
+      <label class="check"><input type="checkbox" id="p-fwd" ${item ? '' : 'checked'}>
+        <span>${item ? 'Primeni izmenu i na naredne mesece' : 'Dodaj i u naredne mesece'} do kraja ${S.forwardYear(key)}.</span></label>
 
       <div class="btn-row sticky-actions">
         ${item ? '<button class="btn btn-ghost btn-danger-text" id="p-del">Obriši</button>' : ''}

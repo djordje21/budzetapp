@@ -1,10 +1,12 @@
 # Besplatan Supabase projekat se pauzira posle ~7 dana bez aktivnosti.
-# Ovaj posao na svaka 3 dana pošalje mali upit bazi da ostane budna.
+# Ovaj posao 4 puta dnevno pošalje mali upit bazi da ostane budna
+# (jednom u 3 dana nije bilo dovoljno: baza se pauzirala u decembru 2026).
+# GitHub gasi zakazane poslove posle 60 dana bez izmena u repou — tada: Actions → Enable workflow.
 name: Supabase keepalive
 
 on:
   schedule:
-    - cron: '17 6 */3 * *'
+    - cron: '17 */6 * * *'
   workflow_dispatch:
 
 jobs:
@@ -16,6 +18,9 @@ jobs:
           KEY=sb_publishable_Qw-EKmnK2a8ixzIK0EaG9g_3ZuGNxe5
           code=$(curl -s -o /dev/null -w '%{http_code}' \
             "https://krqotqdgmcskeekzekui.supabase.co/rest/v1/categories?select=id&limit=1" \
-            -H "apikey: $KEY" -H "Authorization: Bearer $KEY")
+            -H "apikey: $KEY" -H "Authorization: Bearer $KEY") || true
           echo "HTTP $code"
-          test "$code" = "200"
+          if [ "$code" != "200" ]; then
+            echo "::error::Baza ne odgovara (HTTP $code). Verovatno je pauzirana: Supabase → projekat → Resume project."
+            exit 1
+          fi

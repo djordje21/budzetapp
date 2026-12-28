@@ -1,8 +1,8 @@
 // Domaćinstvo: članovi (Đorđe i Maksijana), ko je šta uneo ovog meseca, da li je sve sačuvano.
-import * as S from '../store.js?v=20261228082714';
-import * as Sync from '../sync.js?v=20261228082714';
-import { txOfMonth } from '../calc.js?v=20261228082714';
-import { esc, fmt, fmtNum, monthLabel, dayLabel } from '../util.js?v=20261228082714';
+import * as S from '../store.js?v=20261228082823';
+import * as Sync from '../sync.js?v=20261228082823';
+import { txOfMonth } from '../calc.js?v=20261228082823';
+import { esc, fmt, fmtNum, monthLabel, dayLabel } from '../util.js?v=20261228082823';
 
 export function renderDomacinstvo(el, ctx) {
   const key = ctx.month;

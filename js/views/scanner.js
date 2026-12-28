@@ -1,11 +1,11 @@
 // Skener QR koda: kamera (ili slika iz galerije) → IPS račun ili fiskalni račun → popunjen unos.
-import * as S from '../store.js?v=20261228082714';
-import * as Sync from '../sync.js?v=20261228082714';
-import { openSheet, toast, confirmSheet } from '../ui.js?v=20261228082714';
-import { esc, fmtNum, currentMonthKey } from '../util.js?v=20261228082714';
-import { parseQR, matchPlanItem, toLatin } from '../receipt.js?v=20261228082714';
-import { paidTx } from '../pay.js?v=20261228082714';
-import { openEntrySheet } from './entry.js?v=20261228082714';
+import * as S from '../store.js?v=20261228082823';
+import * as Sync from '../sync.js?v=20261228082823';
+import { openSheet, toast, confirmSheet } from '../ui.js?v=20261228082823';
+import { esc, fmtNum, currentMonthKey } from '../util.js?v=20261228082823';
+import { parseQR, matchPlanItem, toLatin } from '../receipt.js?v=20261228082823';
+import { paidTx } from '../pay.js?v=20261228082823';
+import { openEntrySheet } from './entry.js?v=20261228082823';
 
 const hasNative = () => 'BarcodeDetector' in window;
 let jsQRLoaded = null;
@@ -150,6 +150,12 @@ export async function handleScan(text) {
     if (!amount && !shop) {
       toast('Račun nije prepoznat. Upiši ga ručno.', 'warn');
       openEntrySheet();
+      return;
+    }
+    // Povraćaj robe: novac se vraća, pa je to prihod, a ne trošak.
+    if (r.refund) {
+      toast(`↩ Povraćaj: ${shop ? `<b>${esc(shop)}</b> · ` : ''}${fmtNum(amount)} RSD`, 'ok', 3500);
+      openEntrySheet({ kind: 'income', categoryId: 'dodatno', date: r.date, prefill: { amount, note: `Povraćaj${shop ? ': ' + shop : ''}` } });
       return;
     }
     // Isti račun dvaput?

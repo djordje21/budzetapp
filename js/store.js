@@ -1,7 +1,7 @@
 // Skladište podataka. Za sada lokalno (localStorage); kasnije se ovde uključuje Supabase
 // bez menjanja ekrana — svi ekrani koriste samo funkcije iz ovog fajla.
 
-import { uid, addMonths } from './util.js?v=20261228082714';
+import { uid, addMonths } from './util.js?v=20261228082823';
 
 const KEY = 'budzetapp_v2';
 
@@ -169,14 +169,16 @@ export async function deleteTransaction(id) {
 export const planOf = (key) => state.plans[key] || [];
 export const hasPlan = (key) => planOf(key).length > 0;
 
-const yearEnd = (key) => key.slice(0, 4) + '-12';
+// Do kog decembra se plan prenosi: do kraja iste godine, a iz decembra kroz celu narednu.
+export const forwardYear = (key) => String(Number(key.slice(0, 4)) + (key.endsWith('-12') ? 1 : 0));
 function forwardKeys(key) {
   const out = [];
-  for (let k = addMonths(key, 1); k <= yearEnd(key); k = addMonths(k, 1)) out.push(k);
+  for (let k = addMonths(key, 1); k <= forwardYear(key) + '-12'; k = addMonths(k, 1)) out.push(k);
   return out;
 }
 
-// applyForward: ista stavka (ista "linija") se ažurira i u narednim mesecima do kraja godine.
+// applyForward: ista stavka (ista "linija") se ažurira i u narednim mesecima (vidi forwardYear).
+// Mesec koji još nema plan dobija ceo ovaj plan, a ne samo jednu stavku.
 export async function savePlanItem(key, item, { applyForward = false } = {}) {
   const list = [...planOf(key)];
   let saved;
@@ -192,6 +194,7 @@ export async function savePlanItem(key, item, { applyForward = false } = {}) {
 
   if (applyForward) {
     for (const k of forwardKeys(key)) {
+      if (!hasPlan(k)) { state.plans[k] = list.map((x) => ({ ...x, id: uid() })); continue; }
       const pl = [...planOf(k)];
       const j = pl.findIndex((x) => x.line === saved.line);
       const data = { categoryId: saved.categoryId, name: saved.name, amount: saved.amount, owner: saved.owner, ...('day' in saved ? { day: saved.day } : {}) };

@@ -5,11 +5,12 @@
 // razlika ide u red za slanje ("outbox"), a red se šalje čim ima interneta.
 // Promene drugog korisnika stižu preko Realtime kanala i pri svakom otvaranju aplikacije.
 
-import * as S from './store.js?v=20261228082714';
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=20261228082714';
+import * as S from './store.js?v=20261228082823';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=20261228082823';
 
 const QKEY = 'budzetapp_outbox';
 const SHKEY = 'budzetapp_shadow';
+const RKEY = 'budzetapp_rejected';
 // Osnovne tabele + "opcione" tabele/kolone koje postoje tek posle SQL migracija (003 ciljevi, 004 računi).
 const PK = { categories: 'id', goals: 'id', balance_checks: 'id', transfers: 'id', plan_items: 'id', transactions: 'id', notes: 'month' };
 const UPSERT_ORDER = ['categories', 'goals', 'balance_checks', 'transfers', 'plan_items', 'transactions', 'notes'];
@@ -57,12 +58,13 @@ const isNetErr = (e) => !navigator.onLine || /fetch|network|timeout/i.test(Strin
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
 let queue = load(QKEY, []);
+let rejected = load(RKEY, []); // izmene koje je baza odbila: { table, op, key, row, error }
 let shadow = load(SHKEY, null); // { table: { key: JSON } } — null = uređaj još nije sinhronizovan
 
 // ---- Status (za tačkicu na avataru i ekran "Više") ----
 const status = { state: 'idle', error: '', lastSync: load('budzetapp_lastsync', null) };
 const statusSubs = new Set();
-export const getStatus = () => ({ ...status, pending: queue.length, email: session?.user?.email || '' });
+export const getStatus = () => ({ ...status, pending: queue.length, rejected: rejected.length, email: session?.user?.email || '' });
 export const onStatus = (fn) => { statusSubs.add(fn); return () => statusSubs.delete(fn); };
 function setStatus(state, error = '') {
   status.state = state;
@@ -146,21 +148,47 @@ function scheduleFlush(ms = 600) {
   flushTimer = setTimeout(flush, ms);
 }
 
+// Greška u samom podatku (22xxx, 23xxx): ponovno slanje ne pomaže, pa se ta izmena sklanja u stranu
+// da ne blokira ostale. Pauzirana baza, prijava i internet nisu ovakve greške i red tada čeka.
+const isDataErr = (e) => /^2[23]/.test(String(e?.code || ''));
+const sameItem = (a) => (b) => a.table === b.table && a.key === b.key;
+function setRejected(list) { rejected = list; save(RKEY, rejected); }
+
+export const getRejected = () => rejected.map((r) => ({
+  text: r.row?.note || r.row?.name || r.row?.text || S.cat(r.row?.category_id)?.name || 'Brisanje stavke',
+  amount: r.row?.amount ?? r.row?.target ?? null, date: r.row?.date || r.row?.month || '', error: r.error,
+}));
+export async function retryRejected() {
+  const back = rejected.filter((r) => !queue.some(sameItem(r))).map(({ error, ...q }) => q);
+  setRejected([]);
+  queue = [...back, ...queue];
+  save(QKEY, queue);
+  await flush();
+  await pull();
+}
+export function dropRejected() { setRejected([]); setStatus(status.state); }
+
 export async function flush() {
   if (!sb || !session || flushing || !queue.length) return;
   if (!navigator.onLine) { setStatus('offline'); return; }
   flushing = true;
   setStatus('syncing');
   try {
+    let single = 0; // posle odbijenog paketa: toliko izmena šalji jednu po jednu
     while (queue.length) {
       const first = queue[0];
       let n = 1;
-      while (n < queue.length && n < 500 && queue[n].table === first.table && queue[n].op === first.op) n++;
+      while (!single && n < queue.length && n < 500 && queue[n].table === first.table && queue[n].op === first.op) n++;
       const batch = queue.slice(0, n);
       const res = first.op === 'upsert'
         ? await sb.from(first.table).upsert(batch.map((b) => b.row), { onConflict: PK[first.table] })
         : await sb.from(first.table).delete().in(PK[first.table], batch.map((b) => b.key));
-      if (res.error) throw res.error;
+      if (res.error && !isDataErr(res.error)) throw res.error;
+      if (res.error && n > 1) { single = n; continue; }
+      if (single) single--;
+      const others = rejected.filter((r) => !batch.some(sameItem(r)));
+      if (res.error) setRejected([...others, { ...first, error: res.error.message || String(res.error) }]);
+      else if (others.length !== rejected.length) setRejected(others);
       queue = queue.filter((q) => !batch.includes(q));
       save(QKEY, queue);
     }
@@ -438,6 +466,7 @@ export async function signOut() {
   session = null;
   started = false;
   queue = [];
+  setRejected([]);
   shadow = null;
   save(QKEY, queue);
   localStorage.removeItem(SHKEY);

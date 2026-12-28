@@ -1,6 +1,6 @@
 // Proračuni: plan vs. stvarno za mesec.
-import * as S from './store.js?v=20261228082714';
-import { daysInMonth, currentMonthKey, todayISO } from './util.js?v=20261228082714';
+import * as S from './store.js?v=20261228082823';
+import { daysInMonth, currentMonthKey, todayISO } from './util.js?v=20261228082823';
 
 export const DAILY = new Set(['hrana', 'auto', 'izlasci', 'licno-dj', 'licno-m']);
 export const isDaily = (c) => c.kind === 'expense' && DAILY.has(c.id);
