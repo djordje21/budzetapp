@@ -1,11 +1,11 @@
 // Skener QR koda: kamera (ili slika iz galerije) → IPS račun ili fiskalni račun → popunjen unos.
-import * as S from '../store.js?v=20261130171853';
-import * as Sync from '../sync.js?v=20261130171853';
-import { openSheet, toast, confirmSheet } from '../ui.js?v=20261130171853';
-import { esc, fmtNum, currentMonthKey } from '../util.js?v=20261130171853';
-import { parseQR, matchPlanItem, toLatin } from '../receipt.js?v=20261130171853';
-import { paidTx } from '../pay.js?v=20261130171853';
-import { openEntrySheet } from './entry.js?v=20261130171853';
+import * as S from '../store.js?v=20261228082714';
+import * as Sync from '../sync.js?v=20261228082714';
+import { openSheet, toast, confirmSheet } from '../ui.js?v=20261228082714';
+import { esc, fmtNum, currentMonthKey } from '../util.js?v=20261228082714';
+import { parseQR, matchPlanItem, toLatin } from '../receipt.js?v=20261228082714';
+import { paidTx } from '../pay.js?v=20261228082714';
+import { openEntrySheet } from './entry.js?v=20261228082714';
 
 const hasNative = () => 'BarcodeDetector' in window;
 let jsQRLoaded = null;

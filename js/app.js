@@ -1,21 +1,21 @@
 // Ulazna tačka: navigacija, izbor meseca, tema.
-import * as S from './store.js?v=20261130171853';
-import { currentMonthKey, addMonths, monthLabel, MONTH_SHORT, esc } from './util.js?v=20261130171853';
-import { openSheet, toast } from './ui.js?v=20261130171853';
-import { renderPregled } from './views/pregled.js?v=20261130171853';
-import { renderPlan } from './views/plan.js?v=20261130171853';
-import { renderIstorija } from './views/istorija.js?v=20261130171853';
-import { renderVise } from './views/vise.js?v=20261130171853';
-import { renderDomacinstvo } from './views/domacinstvo.js?v=20261130171853';
-import { renderSaveti } from './views/saveti.js?v=20261130171853';
-import { renderCiljevi } from './views/ciljevi.js?v=20261130171853';
-import { svg } from './icons.js?v=20261130171853';
-import { setHistoryFilter, setHistoryView } from './views/istorija.js?v=20261130171853';
-import { renderIzvestaji } from './views/izvestaji.js?v=20261130171853';
-import { openEntrySheet } from './views/entry.js?v=20261130171853';
-import { renderLogin } from './views/login.js?v=20261130171853';
-import * as Sync from './sync.js?v=20261130171853';
-import { VERSION } from './version.js?v=20261130171853';
+import * as S from './store.js?v=20261228082714';
+import { currentMonthKey, addMonths, monthLabel, MONTH_SHORT, esc } from './util.js?v=20261228082714';
+import { openSheet, toast } from './ui.js?v=20261228082714';
+import { renderPregled } from './views/pregled.js?v=20261228082714';
+import { renderPlan } from './views/plan.js?v=20261228082714';
+import { renderIstorija } from './views/istorija.js?v=20261228082714';
+import { renderVise } from './views/vise.js?v=20261228082714';
+import { renderDomacinstvo } from './views/domacinstvo.js?v=20261228082714';
+import { renderSaveti } from './views/saveti.js?v=20261228082714';
+import { renderCiljevi } from './views/ciljevi.js?v=20261228082714';
+import { svg } from './icons.js?v=20261228082714';
+import { setHistoryFilter, setHistoryView } from './views/istorija.js?v=20261228082714';
+import { renderIzvestaji } from './views/izvestaji.js?v=20261228082714';
+import { openEntrySheet } from './views/entry.js?v=20261228082714';
+import { renderLogin } from './views/login.js?v=20261228082714';
+import * as Sync from './sync.js?v=20261228082714';
+import { VERSION } from './version.js?v=20261228082714';
 
 const views = {
   pregled: { render: renderPregled, title: 'Pregled' },
@@ -35,6 +35,11 @@ const MONTH_ROUTES = new Set(['pregled', 'plan', 'istorija']);
 const ctx = { month: currentMonthKey(), route: 'pregled' };
 const $ = (s) => document.querySelector(s);
 
+const isDark = () => {
+  const t = S.getState().settings.theme;
+  return t === 'dark' || (t === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+};
+
 function applyTheme() {
   // Jednom: nova premium tema je svetla — prebaci "Automatski" na "Svetla" (tamna i dalje može u podešavanjima).
   try {
@@ -47,7 +52,7 @@ function applyTheme() {
   if (t === 'auto') document.documentElement.removeAttribute('data-theme');
   else document.documentElement.setAttribute('data-theme', t);
   // Statusna traka telefona (sat, baterija) prati izabranu temu.
-  const dark = t === 'dark' || (t === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  const dark = isDark();
   document.getElementById('theme-color')?.setAttribute('content', dark ? '#0F1115' : '#F4F5F7');
 }
 
@@ -128,18 +133,18 @@ function openMenu() {
   const sync = Sync.getStatus();
   const items = [
     ['nalog', 'user', 'Nalog', me ? `${me.name}${sync.email ? ' · ' + sync.email : ''}` : ''],
-    ['domacinstvo', 'users', 'Domaćinstvo', 'Đorđe i Maksijana · povezani nalozi'],
-    ['saveti', 'bulb', 'Saveti', 'Predlozi na osnovu vaše potrošnje'],
+    ['domacinstvo', 'users', 'Domaćinstvo', ''],
+    ['saveti', 'bulb', 'Saveti', ''],
     '-',
-    ['@accounts', 'bank', 'Stanje na računima', 'Đorđe, Maksijana, keš'],
+    ['@accounts', 'bank', 'Stanje na računima', ''],
     ['ciljevi', 'goal', 'Ciljevi štednje', ''],
-    ['@cal', 'calendar', 'Kalendar', 'Plate, rokovi i potrošnja po danima'],
-    ['@income', 'income', 'Prihodi', 'Svi prihodi ovog meseca'],
-    ['@expense', 'expense', 'Rashodi', 'Svi rashodi ovog meseca'],
+    ['@cal', 'calendar', 'Kalendar', ''],
+    ['@income', 'income', 'Prihodi', ''],
+    ['@expense', 'expense', 'Rashodi', ''],
     '-',
     ['kategorije', 'tag', 'Kategorije', ''],
-    ['vise', 'settings', 'Podešavanja', 'Izgled, rezervna kopija'],
-    ['@help', 'help', 'Kako koristiti', 'Prikaži vodič za početak'],
+    ['vise', 'settings', 'Podešavanja', ''],
+    ['@help', 'help', 'Kako koristiti', ''],
   ];
   const wrap = document.createElement('div');
   wrap.className = 'drawer-wrap';
@@ -151,6 +156,9 @@ function openMenu() {
           <span class="muted small"><i class="dot ${sync.state === 'error' ? 'dot-error' : sync.state === 'offline' || sync.pending ? 'dot-pending' : 'dot-ok'}"></i> ${sync.state === 'error' ? 'Greška pri čuvanju' : sync.state === 'offline' ? 'Nema interneta' : 'Sve je sačuvano'}</span></div>
         <button class="icon-btn" data-close aria-label="Zatvori">✕</button>
       </div>
+      <div class="drawer-theme"><div class="seg seg-2" id="m-theme">
+        ${[['light', '☀️ Svetla'], ['dark', '🌙 Tamna']].map(([v, l]) => `<button data-v="${v}" class="${v === (isDark() ? 'dark' : 'light') ? 'on' : ''}">${l}</button>`).join('')}
+      </div></div>
       <nav class="drawer-list">${items.map((it) => it === '-' ? '<hr>' : `
         <button class="drawer-item ${ctx.route === it[0] ? 'on' : ''}" data-go="${it[0]}">
           <span class="drawer-ico">${svg(it[1])}</span>
@@ -170,10 +178,14 @@ function openMenu() {
   document.addEventListener('keydown', onKey);
   wrap.querySelector('.drawer-backdrop').onclick = close;
   wrap.querySelector('[data-close]').onclick = close;
+  wrap.querySelectorAll('#m-theme button').forEach((b) => (b.onclick = () => {
+    wrap.querySelectorAll('#m-theme button').forEach((x) => x.classList.toggle('on', x === b));
+    S.setSetting('theme', b.dataset.v);
+  }));
   wrap.querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => {
     const g = b.dataset.go;
     close();
-    if (g === '@accounts') return import('./views/accounts.js?v=20261130171853').then((m) => m.openAccounts());
+    if (g === '@accounts') return import('./views/accounts.js?v=20261228082714').then((m) => m.openAccounts());
     if (g === '@income' || g === '@expense') { setHistoryView('list'); setHistoryFilter({ kind: g.slice(1) }); location.hash = '#/istorija'; return; }
     if (g === '@cal') { setHistoryView('cal'); setHistoryFilter({}); if (ctx.route === 'istorija') render(); else location.hash = '#/istorija'; return; }
     if (g === '@help') { try { localStorage.removeItem('budzet_guide_hidden'); } catch {} location.hash = '#/pregled'; ctx.route = 'pregled'; render(); window.scrollTo({ top: 0 }); return; }

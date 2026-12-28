@@ -1,20 +1,20 @@
 // Početni ekran: plan vs. stvarno za izabrani mesec.
-import { ico } from '../icons.js?v=20261130171853';
-import * as S from '../store.js?v=20261130171853';
-import { summarize, pace, monthPhase } from '../calc.js?v=20261130171853';
-import { esc, fmt, fmtNum, fmtSigned, monthLabel, addMonths, MONTH_GEN } from '../util.js?v=20261130171853';
-import { countUp, animateBars, pct, toast } from '../ui.js?v=20261130171853';
-import { openEntrySheet } from './entry.js?v=20261130171853';
-import { txRow, setHistoryFilter } from './istorija.js?v=20261130171853';
-import { isPayable, paidTx, payItem, PAY_LABELS } from '../pay.js?v=20261130171853';
-import { openDueSheet } from './due-detail.js?v=20261130171853';
-import { cumulativeData, cumulativeChart, bindCumulative } from '../charts.js?v=20261130171853';
-import { accountsBlock, bindAccounts } from './accounts.js?v=20261130171853';
-import { goalsBlock, bindGoals } from './goals.js?v=20261130171853';
-import { openCategoryDetail } from './category-detail.js?v=20261130171853';
-import { currentTip, hideTip, openTip } from './saveti.js?v=20261130171853';
-import { guideBlock, bindGuide } from './guide.js?v=20261130171853';
-import { openQuickEntry } from './quick.js?v=20261130171853';
+import { ico } from '../icons.js?v=20261228082714';
+import * as S from '../store.js?v=20261228082714';
+import { summarize, pace, monthPhase } from '../calc.js?v=20261228082714';
+import { esc, fmt, fmtNum, fmtSigned, monthLabel, addMonths, MONTH_GEN } from '../util.js?v=20261228082714';
+import { countUp, animateBars, pct, toast } from '../ui.js?v=20261228082714';
+import { openEntrySheet } from './entry.js?v=20261228082714';
+import { txRow, setHistoryFilter } from './istorija.js?v=20261228082714';
+import { isPayable, paidTx, payItem, PAY_LABELS } from '../pay.js?v=20261228082714';
+import { openDueSheet } from './due-detail.js?v=20261228082714';
+import { cumulativeData, cumulativeChart, bindCumulative } from '../charts.js?v=20261228082714';
+import { accountsBlock, bindAccounts } from './accounts.js?v=20261228082714';
+import { goalsBlock, bindGoals } from './goals.js?v=20261228082714';
+import { openCategoryDetail } from './category-detail.js?v=20261228082714';
+import { currentTip, hideTip, openTip } from './saveti.js?v=20261228082714';
+import { guideBlock, bindGuide } from './guide.js?v=20261228082714';
+import { openQuickEntry } from './quick.js?v=20261228082714';
 
 export function renderPregled(el, ctx) {
   const key = ctx.month;
@@ -57,10 +57,8 @@ export function renderPregled(el, ctx) {
       <div class="hero-value" id="hero-val">0</div>
       <div class="hero-sub">Potrošeno <b>${fmtNum(tot.expense.actual)}</b> od planiranih <b>${fmtNum(tot.expense.plan)}</b> RSD</div>
       <div class="bar bar-lg"><div class="bar-fill ${left < 0 ? 'is-over' : ''}" data-w="${pct(tot.expense.actual, tot.expense.plan)}"></div></div>
-      ${phase === 'current' ? tipBox() : paceMsg(p, phase, sum)}
+      ${phase === 'current' ? '' : paceMsg(p, phase, sum)}
     </section>
-
-    ${accountsBlock()}
 
     ${dueBlock(key, sum, phase)}
 
@@ -69,6 +67,9 @@ export function renderPregled(el, ctx) {
       ${(quickOk = phase !== 'future', rowPlan = sum.plan, rowKey = key, rowFuture = phase === 'future', expenseCats.length) ? expenseCats.map(catRow).join('') : '<div class="empty-mini">Nema troškova u planu.</div>'}
     </section>
 
+    <details class="more" id="more" ${moreOpen() ? 'open' : ''}>
+    <summary>Više detalja<i class="chev">›</i></summary>
+    ${accountsBlock()}
     ${showChart ? `
     <div class="section-head"><h3>Tok potrošnje</h3><span class="legend"><i class="lg-line"></i>Stvarno <i class="lg-dash"></i>Plan</span></div>
     <section class="card chart-card" id="cum-card"><div class="chart" id="cum"></div><div class="chart-tip" hidden></div>
@@ -85,6 +86,7 @@ export function renderPregled(el, ctx) {
 
     <div class="section-head"><h3>Beleška</h3></div>
     <textarea class="input note" id="note" placeholder="Beleška za ${esc(monthLabel(key).toLowerCase())}...">${esc(S.noteOf(key))}</textarea>
+    </details>
   `;
 
   countUp(el.querySelector('#hero-val'), 'hero:' + key, Math.abs(left), (n) => fmt(n));
@@ -114,11 +116,17 @@ export function renderPregled(el, ctx) {
     e.target.remove();
   });
   const cum = el.querySelector('#cum');
-  if (cum) {
+  const drawCum = () => {
+    if (!cum || !cum.clientWidth) return; // sklopljeno: crta se kad se otvori
     const data = cumulativeData(key, sum);
     cum.innerHTML = cumulativeChart(data, cum.clientWidth || 340);
     bindCumulative(el.querySelector('#cum-card'), data, key);
-  }
+  };
+  drawCum();
+  el.querySelector('#more').addEventListener('toggle', (e) => {
+    try { localStorage.setItem('budzet_more', e.target.open ? '1' : '0'); } catch {}
+    if (cum && !cum.innerHTML) drawCum();
+  });
   bindGuide(el, key);
   bindTip(el);
   bindAccounts(el);
@@ -255,6 +263,8 @@ function paceMsg(p, phase, sum) {
   const under = expected - sum.varActual;
   return `<div class="hint hint-good">👌 U ritmu ste. Hrana, gorivo, izlasci i džeparac: potrošeno <b>${fmtNum(sum.varActual)} RSD</b>, a po planu je do danas moglo oko ${fmtNum(expected)}${under >= 1000 ? ` — <b>${fmtNum(r50(under))} manje</b>` : ''}.</div>`;
 }
+
+const moreOpen = () => { try { return localStorage.getItem('budzet_more') === '1'; } catch { return false; } };
 
 function emptyMonth(key, prevKey) {
   const canCopy = S.hasPlan(prevKey);

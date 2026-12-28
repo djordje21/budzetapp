@@ -1,7 +1,7 @@
 // Ciljevi štednje: svi ciljevi na jednom mestu.
-import * as S from '../store.js?v=20261130171853';
-import { goalsBlock, bindGoals } from './goals.js?v=20261130171853';
-import { animateBars } from '../ui.js?v=20261130171853';
+import * as S from '../store.js?v=20261228082714';
+import { goalsBlock, bindGoals } from './goals.js?v=20261228082714';
+import { animateBars } from '../ui.js?v=20261228082714';
 
 export function renderCiljevi(el) {
   el.innerHTML = `<div class="goals-page">${goalsBlock()}</div>`;

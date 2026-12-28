@@ -1036,3 +1036,28 @@ button.tip:active { background: var(--surface-2); }
 @keyframes pulse { 50% { transform: scale(1.35); } }
 .cal-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--muted); margin: 8px 4px 0; }
 .cal-legend .mk { vertical-align: middle; margin-right: 3px; }
+
+/* ===== Jednostavniji Plan i Pregled ===== */
+.plan-left { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 16px; margin-top: 4px; font-size: 14px; color: var(--muted); }
+.plan-left b { font-size: 20px; color: var(--text); letter-spacing: -.02em; white-space: nowrap; }
+.plan-left b.t-red { color: var(--red); }
+.sec .plan-item { display: flex; align-items: center; gap: 12px; padding: 7px 14px 7px 8px; min-height: 54px; }
+.sec .plan-item .pi-name { flex: 1; min-width: 0; }
+.sec .plan-item:not(:has(.mark)) { padding-left: 14px; }
+.plan-item.is-paid .pi-name, .plan-item.is-paid .pi-amt { opacity: .5; }
+/* Dodirna površina 40px, vidljiv krug 24px */
+.mark { position: relative; width: 40px; height: 40px; flex-shrink: 0; display: grid; place-items: center; font-size: 13px; font-weight: 700; z-index: 0; color: var(--accent); }
+.mark::before { content: ''; position: absolute; inset: 8px; border-radius: 50%; border: 2px solid var(--faint); z-index: -1; }
+.mark.on { color: #fff; }
+.mark.on::before { background: #1E7B4A; border-color: #1E7B4A; }
+.mark-add { font-size: 17px; }
+.mark-add::before { border: none; background: var(--accent-soft); }
+.more { margin-top: 22px; }
+.more > summary { list-style: none; cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 8px; padding: 13px; border-radius: 12px; background: var(--surface-2); font-weight: 600; font-size: 14px; }
+.more > summary::-webkit-details-marker { display: none; }
+.more > summary .chev { font-style: normal; transition: transform .2s; }
+.more[open] > summary { margin-bottom: 14px; }
+.more[open] > summary .chev { transform: rotate(90deg); }
+.drawer-theme { padding: 12px 14px 4px; }
+.sec button.pi-amt { min-height: 40px; padding: 0 6px; margin-right: -6px; border-radius: 9px; }
+.sec button.pi-amt:active { background: var(--surface-2); }

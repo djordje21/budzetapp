@@ -1,13 +1,13 @@
 // Plan za mesec: očekivani prihodi, troškovi i štednja.
-import { ico } from '../icons.js?v=20261130171853';
-import * as S from '../store.js?v=20261130171853';
-import { summarize } from '../calc.js?v=20261130171853';
-import { esc, fmt, fmtNum, fmtSigned, monthLabel, addMonths, digitsOnly, MONTH_GEN , dayLabel } from '../util.js?v=20261130171853';
-import { openSheet, toast, confirmSheet, moneyInput } from '../ui.js?v=20261130171853';
-import { isPayable, paidTx, payItem, PAY_LABELS } from '../pay.js?v=20261130171853';
-import { openEntrySheet } from './entry.js?v=20261130171853';
-import { openQuickEntry } from './quick.js?v=20261130171853';
-import { monthPhase } from '../calc.js?v=20261130171853';
+import { ico } from '../icons.js?v=20261228082714';
+import * as S from '../store.js?v=20261228082714';
+import { summarize } from '../calc.js?v=20261228082714';
+import { esc, fmt, fmtNum, monthLabel, addMonths, digitsOnly, MONTH_GEN , dayLabel } from '../util.js?v=20261228082714';
+import { openSheet, toast, confirmSheet, moneyInput } from '../ui.js?v=20261228082714';
+import { isPayable, paidTx, payItem, PAY_LABELS } from '../pay.js?v=20261228082714';
+import { openEntrySheet } from './entry.js?v=20261228082714';
+import { openQuickEntry } from './quick.js?v=20261228082714';
+import { monthPhase } from '../calc.js?v=20261228082714';
 
 // Sekcija kao padajući meni: naslov sa zbirom uvek vidljiv; zatvorene sekcije se trajno pamte.
 const SEC_KEY = 'budzet_sec_closed';
@@ -19,84 +19,27 @@ function sec(id, title, right, body) {
   </details>`;
 }
 
-// Kategorije koje su svakog meseca, ali se troše pomalo (hrana, gorivo, džeparac).
-const REGULAR = new Set(['hrana', 'auto', 'licno-dj', 'licno-m']);
-
 export function renderPlan(el, ctx) {
   const key = ctx.month;
   const sum = summarize(key);
   const plan = sum.plan;
   const prevKey = addMonths(key, -1);
   const isDec = key.endsWith('-12');
-  const unassigned = sum.balancePlan;
+  const left = sum.balancePlan;
+  const future = monthPhase(key) === 'future';
 
-  // Fiksni rashodi: rate, računi i štednja (isti iznos svakog meseca, plaća se jednom).
-  const isBill = (p) => { const c = S.cat(p.categoryId); return (c.kind === 'expense' && c.fixed) || c.kind === 'saving'; };
-  // Redovni mesečni troškovi (svakog meseca, ali se troše pomalo): u fiksnim rashodima, sa "+ Unesi".
-  const isRegular = (p) => REGULAR.has(p.categoryId);
-  const isFixedGroup = (p) => isBill(p) || isRegular(p);
-  const section = (kind, title = S.KINDS[kind].plural) => {
-    const items = plan.filter((p) => S.cat(p.categoryId).kind === kind && !isFixedGroup(p));
-    const total = items.reduce((s, p) => s + Number(p.amount), 0);
-    let rows = '';
-    if (kind === 'expense') {
-      const byCat = new Map();
-      for (const p of items) {
-        if (!byCat.has(p.categoryId)) byCat.set(p.categoryId, []);
-        byCat.get(p.categoryId).push(p);
-      }
-      rows = [...byCat.entries()]
-        .sort((a, b) => sumOf(b[1]) - sumOf(a[1]))
-        .map(([cid, arr]) => {
-          const c = S.cat(cid);
-          // Jedna stavka u kategoriji: jedan red sa ikonicom (bez suvišnog naslova grupe).
-          if (arr.length === 1) return `<div class="plan-single">${itemRow(arr[0], key, c)}</div>`;
-          const w = arr.length < 5 ? 'stavke' : 'stavki';
-          // Grupa sa više stavki: padajući meni (zatvoren), pamti se šta je otvoreno.
-          return `<details class="plan-fold" data-fold="${c.id}" ${openFolds().has(c.id) ? 'open' : ''}>
-            <summary class="plan-item fold-head">
-              <span class="cat-ico" style="--c:${c.color}">${ico(c)}</span>
-              <span class="pi-name">${esc(c.name)}<small>${arr.length} ${w}</small></span>
-              <span class="pi-amt">${fmtNum(sumOf(arr))}</span>
-              <span class="chev fold-chev">›</span>
-            </summary>
-            <div class="fold-body">${arr.map((p) => itemRow(p, key)).join('')}</div>
-          </details>`;
-        }).join('');
-    } else rows = items.map((p) => itemRow(p, key)).join('');
-
-    return sec(kind, title, `<b class="t-${kind === 'income' ? 'green' : kind === 'saving' ? 'cyan' : 'red'}">${fmtNum(total)}</b>`, `
+  // Dva spiska: prihodi i rashodi. Plaćeno/primljeno ide na dno, prigušeno.
+  const isPaid = (p) => !future && isPayable(p) && !!paidTx(key, p);
+  const byAmount = (a, b) => isPaid(a) - isPaid(b) || b.amount - a.amount;
+  const incomes = plan.filter((p) => S.cat(p.categoryId).kind === 'income').sort(byAmount);
+  const outs = plan.filter((p) => S.cat(p.categoryId).kind !== 'income').sort(byAmount);
+  const hasSaving = outs.some((p) => S.cat(p.categoryId).kind === 'saving');
+  const section = (id, title, items, color, add, addLabel) => sec(id, title, `<b class="${color}">${fmtNum(sumOf(items))}</b>`, `
       <section class="card list">
-        ${rows || '<div class="empty-mini">Nema stavki.</div>'}
-        <button class="add-line" data-add="${kind === 'expense' ? 'var' : kind}">+ Dodaj ${kind === 'expense' ? 'varijabilni rashod' : S.KINDS[kind].acc}</button>
+        ${items.map((p) => itemRow(p, key)).join('')}
+        <button class="add-line" data-add="${add}">+ ${addLabel}</button>
       </section>`);
-  };
 
-  // Računi i rate: šta je ostalo za plaćanje, a šta je plaćeno (sklopljeno).
-  const billsSection = () => {
-    const bills = plan.filter(isBill).sort((a, b) => b.amount - a.amount);
-    const regular = plan.filter(isRegular).sort((a, b) => b.amount - a.amount);
-    if (!bills.length && !regular.length) return '';
-    const future = monthPhase(key) === 'future';
-    const unpaid = future ? bills : bills.filter((p) => !paidTx(key, p));
-    const paid = future ? [] : bills.filter((p) => paidTx(key, p));
-    const paidSum = paid.reduce((s, p) => s + Number(paidTx(key, p).amount), 0);
-    const row = (p) => itemRow(p, key, S.cat(p.categoryId));
-    return sec('bills', future || !unpaid.length ? 'Fiksni rashodi' : `Fiksni rashodi · još ${unpaid.length}`, `<b class="t-red">${fmtNum(sumOf(bills) + sumOf(regular))}</b>`, `
-      <section class="card list">
-        ${bills.length ? `<div class="sub-label">Plaća se jednom · rate, računi, štednja</div>` : ''}
-        ${unpaid.length ? unpaid.map(row).join('') : bills.length ? '<div class="empty-mini all-paid">🎉 Sve rate, računi i štednja za ovaj mesec su plaćeni!</div>' : ''}
-        ${regular.length ? `<div class="sub-label">Mesečni budžet · troši se pomalo</div>${regular.map(row).join('')}` : ''}
-        <button class="add-line" data-add="out">+ Dodaj fiksni rashod</button>
-      </section>
-      ${paid.length ? `<details class="paid-box">
-        <summary><span>✓ Plaćeno · ${paid.length}</span><span><b>${fmtNum(paidSum)}</b> RSD <i class="chev">›</i></span></summary>
-        <section class="card list">${paid.map(row).join('')}</section>
-      </details>` : ''}`);
-  };
-
-  const fixedSum = sumOf(plan.filter(isFixedGroup));
-  const varSum = sumOf(plan.filter((p) => !isFixedGroup(p) && S.cat(p.categoryId).kind === 'expense'));
   const misplaced = findMisplacedPocket(plan);
   el.innerHTML = `
     ${misplaced.length ? `<div class="hint hint-warn fix-banner">
@@ -105,21 +48,17 @@ export function renderPlan(el, ctx) {
       <button class="btn btn-primary btn-sm" id="fix-pocket">Prebaci</button>
     </div>` : ''}
     ${!plan.length ? '<div class="hint plan-intro">📋 <b>Plan</b> je koliko očekujete da <b>zaradite</b> i <b>potrošite</b> ovog meseca. Dodajte plate, račune, hranu, gorivo... Stvarne troškove kasnije unosite preko dugmeta <b>+</b>.</div>' : ''}
-    <section class="card plan-summary">
-      <div class="ps-row"><span>Prihodi</span><b class="t-green">${fmtNum(sum.tot.income.plan)}</b></div>
-      <div class="ps-row"><span>Fiksni rashodi <span class="muted small">(svakog meseca)</span></span><b class="t-red">${fixedSum ? '−' : ''}${fmtNum(fixedSum)}</b></div>
-      <div class="ps-row"><span>Varijabilni rashodi</span><b class="t-red">${varSum ? '−' : ''}${fmtNum(varSum)}</b></div>
-      <div class="ps-row ps-total"><span>Ostaje bez namene</span><b class="${unassigned < 0 ? 't-red' : 't-accent'}">${fmtSigned(unassigned)} RSD</b></div>
-      ${planHint(sum)}
-    </section>
+    ${plan.length ? `<section class="card plan-left">
+      <span>${left < 0 ? 'Plan je u minusu' : 'Ostaje kad se sve plati'}</span>
+      <b class="${left < 0 ? 't-red' : ''}">${fmt(Math.abs(left))}</b>
+    </section>` : ''}
 
     ${!plan.length && S.hasPlan(prevKey) ? `<button class="btn btn-primary btn-block" id="copy-prev">Kopiraj plan iz ${MONTH_GEN[Number(prevKey.slice(5)) - 1]}</button>` : ''}
 
-    ${section('income')}
-    ${billsSection()}
-    ${section('expense', 'Varijabilni rashodi')}
+    ${section('income', 'Prihodi', incomes, 't-green', 'income', 'Dodaj prihod')}
+    ${section('rashodi', hasSaving ? 'Rashodi i štednja' : 'Rashodi', outs, 't-red', 'out', 'Dodaj rashod')}
 
-    ${sec('tools', 'Alati', '', `<section class="card list">
+    ${sec('tools', 'Kopiranje plana', '', `<section class="card list">
       ${S.hasPlan(prevKey) && plan.length ? `<button class="tool-row" id="copy-prev2">📋 Zameni plan planom iz ${MONTH_GEN[Number(prevKey.slice(5)) - 1]}</button>` : ''}
       ${!isDec && plan.length ? `<button class="tool-row" id="copy-fwd">⏭️ Kopiraj ovaj plan na sve mesece do kraja ${key.slice(0, 4)}.</button>` : ''}
     </section>`)}
@@ -139,15 +78,16 @@ export function renderPlan(el, ctx) {
     d.open ? set.delete(d.dataset.sec) : set.add(d.dataset.sec);
     try { localStorage.setItem(SEC_KEY, JSON.stringify([...set])); } catch {}
   }));
-  el.querySelectorAll('.plan-fold').forEach((d) => d.addEventListener('toggle', () => {
-    const set = openFolds();
-    d.open ? set.add(d.dataset.fold) : set.delete(d.dataset.fold);
-    try { sessionStorage.setItem('budzet_folds', JSON.stringify([...set])); } catch {}
-  }));
   el.querySelectorAll('[data-quick]').forEach((b) => (b.onclick = (e) => {
     e.stopPropagation();
     const item = plan.find((p) => p.id === b.dataset.quick);
     if (item) openQuickEntry({ categoryId: item.categoryId, name: item.name, key });
+  }));
+  // Dodir na iznos: pravo na izmenu plana.
+  el.querySelectorAll('[data-amt]').forEach((b) => (b.onclick = (e) => {
+    e.stopPropagation();
+    const item = plan.find((p) => p.id === b.dataset.amt);
+    if (item) openPlanItemSheet(key, item);
   }));
   el.querySelectorAll('[data-pay]').forEach((b) => (b.onclick = (e) => {
     e.stopPropagation();
@@ -156,8 +96,8 @@ export function renderPlan(el, ctx) {
   }));
   el.querySelectorAll('[data-paid]').forEach((b) => (b.onclick = (e) => {
     e.stopPropagation();
-    const tx = S.getState().transactions.find((t) => t.id === b.dataset.paid);
-    if (tx) openEntrySheet({ tx });
+    const item = plan.find((p) => p.id === b.dataset.paid);
+    if (item) openPlanItemActions(key, item);
   }));
   el.querySelectorAll('[data-add]').forEach((b) => (b.onclick = () => openPlanItemSheet(key, null, b.dataset.add)));
 
@@ -184,39 +124,25 @@ const sumOf = (arr) => arr.reduce((s, p) => s + Number(p.amount), 0);
 
 const dayNote = (p) => (p.day ? (S.cat(p.categoryId).kind === 'income' ? `stiže ${p.day}.` : `rok ${p.day}.`) : '');
 
-function itemRow(p, key, single = null) {
-  const o = S.member(p.owner);
-  let pay = '';
-  const c0 = S.cat(p.categoryId);
-  if (c0.kind === 'expense' && !c0.fixed && monthPhase(key) !== 'future') {
-    pay = `<button class="pay-btn" data-quick="${p.id}">+ Unesi</button>`;
-  } else if (isPayable(p) && monthPhase(key) !== 'future') {
-    const kind = S.cat(p.categoryId).kind;
-    const tx = paidTx(key, p);
-    pay = tx
-      ? `<button class="pay-btn paid" data-paid="${tx.id}" title="Otvori unos">✓ ${PAY_LABELS[kind].done}</button>`
-      : `<button class="pay-btn" data-pay="${p.id}">${PAY_LABELS[kind].act}</button>`;
+// Red: kružić (plati / unesi), naziv, iznos. Sve ostalo je u meniju stavke, na dodir.
+function itemRow(p, key) {
+  const c = S.cat(p.categoryId);
+  let mark = '', paid = null, note = dayNote(p);
+  if (monthPhase(key) !== 'future') {
+    if (isPayable(p)) {
+      paid = paidTx(key, p);
+      const L = PAY_LABELS[c.kind];
+      if (paid) note = L.done.toLowerCase();
+      mark = paid
+        ? `<button class="mark on" data-paid="${p.id}" aria-label="${L.done}: ${esc(p.name)}">✓</button>`
+        : `<button class="mark" data-pay="${p.id}" aria-label="${L.act}: ${esc(p.name)}"></button>`;
+    } else mark = `<button class="mark mark-add" data-quick="${p.id}" aria-label="Unesi trošak: ${esc(p.name)}">+</button>`;
   }
-  const sameName = single && p.name.trim().toLowerCase() === single.name.trim().toLowerCase();
-  return `<div class="plan-item" role="button" tabindex="0" data-item="${p.id}">
-    ${single ? `<span class="cat-ico" style="--c:${single.color}">${ico(single)}</span>` : ''}
-    <span class="pi-name">${esc(p.name)}${dayNote(p) || (single && !sameName) ? `<small>${[single && !sameName ? esc(single.name) : '', dayNote(p)].filter(Boolean).join(' · ')}</small>` : ''}</span>
-    ${p.owner && p.owner !== 'zaj' ? `<span class="who" style="--c:${o.color}">${o.short}</span>` : ''}
-    <span class="pi-amt">${fmtNum(p.amount)}</span>
-    ${pay}
+  return `<div class="plan-item ${paid ? 'is-paid' : ''}" role="button" tabindex="0" data-item="${p.id}">
+    ${mark}
+    <span class="pi-name">${esc(p.name)}${note ? `<small>${note}</small>` : ''}</span>
+    <button class="pi-amt" data-amt="${p.id}" aria-label="Izmeni iznos: ${esc(p.name)}">${fmtNum(p.amount)}</button>
   </div>`;
-}
-
-function planHint(sum) {
-  const inc = sum.tot.income.plan;
-  if (!inc) return '';
-  const u = sum.balancePlan;
-  const rate = sum.tot.saving.plan / inc;
-  if (u < 0) return `<div class="hint hint-bad">Plan je u minusu ${fmt(-u)}. Smanji troškove ili štednju da se plan zatvori.</div>`;
-  if (u > inc * 0.1)
-    return `<div class="hint hint-warn">💡 ${fmt(u)} (${Math.round((u / inc) * 100)}% prihoda) nema namenu. Novac bez namene se obično potroši — dodeli ga štednji, rezervi ili kategoriji kao što su izlasci ili odeća.</div>`;
-  if (rate >= 0.2) return `<div class="hint hint-good">✅ Štedite ${Math.round(rate * 100)}% prihoda — odličan plan.</div>`;
-  return `<div class="hint">Štednja je ${Math.round(rate * 100)}% prihoda.</div>`;
 }
 
 export function openPlanItemSheet(key, item, kind = null, presetCat = null) {
@@ -235,7 +161,7 @@ export function openPlanItemSheet(key, item, kind = null, presetCat = null) {
   const isDec = key.endsWith('-12');
 
   openSheet({
-    title: item ? '✏️ Izmena plana' : group === 'out' ? 'Novi fiksni rashod' : group === 'var' ? 'Novi varijabilni rashod' : `Nova stavka plana — ${S.KINDS[kind].label.toLowerCase()}`,
+    title: item ? '✏️ Izmena plana' : group === 'out' ? 'Novi rashod' : group === 'var' ? 'Novi varijabilni rashod' : `Nova stavka plana — ${S.KINDS[kind].label.toLowerCase()}`,
     body: `
       <div class="hint hint-warn plan-edit-hint">Menjaš koliko je <b>planirano</b> za mesec — ovo <b>nije unos troška</b>.
         ${item && kind === 'expense' ? '<button class="link" id="p-to-entry">Hteo si da uneseš trošak? →</button>' : ''}</div>
@@ -379,8 +305,4 @@ function findMisplacedPocket(plan) {
       return who && ids.has('licno-' + who) ? { item: p, to: 'licno-' + who } : null;
     })
     .filter(Boolean);
-}
-
-function openFolds() {
-  try { return new Set(JSON.parse(sessionStorage.getItem('budzet_folds') || '[]')); } catch { return new Set(); }
 }

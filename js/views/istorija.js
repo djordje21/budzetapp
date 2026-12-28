@@ -1,9 +1,9 @@
 // Istorija stvarnih unosa za mesec, grupisano po danima, sa filterima.
-import { ico } from '../icons.js?v=20261130171853';
-import * as S from '../store.js?v=20261130171853';
-import { txOfMonth } from '../calc.js?v=20261130171853';
-import { esc, fmtNum, dayLabel, monthLabel } from '../util.js?v=20261130171853';
-import { openEntrySheet } from './entry.js?v=20261130171853';
+import { ico } from '../icons.js?v=20261228082714';
+import * as S from '../store.js?v=20261228082714';
+import { txOfMonth } from '../calc.js?v=20261228082714';
+import { esc, fmtNum, dayLabel, monthLabel } from '../util.js?v=20261228082714';
+import { openEntrySheet } from './entry.js?v=20261228082714';
 
 const filters = { who: 'all', kind: 'all', cat: 'all' };
 let view = 'list'; // 'list' | 'cal'
@@ -43,7 +43,7 @@ export function trRow(x) {
 export function renderIstorija(el, ctx) {
   const key = ctx.month;
   if (view === 'cal') {
-    import('./kalendar.js?v=20261130171853').then((m) => {
+    import('./kalendar.js?v=20261228082714').then((m) => {
       el.innerHTML = viewSwitch() + m.calendarHTML(key);
       bindSwitch(el, ctx);
       m.bindCalendar(el, key);
@@ -115,7 +115,7 @@ export function renderIstorija(el, ctx) {
   el.querySelector('#add-first')?.addEventListener('click', () => openEntrySheet());
   el.querySelectorAll('[data-tr]').forEach((r) => (r.onclick = () => {
     const x = (S.getState().transfers || []).find((t) => t.id === r.dataset.tr);
-    if (x) import('./accounts.js?v=20261130171853').then((m) => m.openTransferForm({ tr: x }));
+    if (x) import('./accounts.js?v=20261228082714').then((m) => m.openTransferForm({ tr: x }));
   }));
   el.querySelectorAll('[data-tx]').forEach((r) => (r.onclick = () => {
     const tx = S.getState().transactions.find((t) => t.id === r.dataset.tx);

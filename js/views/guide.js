@@ -1,8 +1,8 @@
 // Vodič za prvi put: 4 koraka koji se sami čekiraju.
-import * as S from '../store.js?v=20261130171853';
-import { openPlanItemSheet } from './plan.js?v=20261130171853';
-import { openEntrySheet } from './entry.js?v=20261130171853';
-import { openAccounts } from './accounts.js?v=20261130171853';
+import * as S from '../store.js?v=20261228082714';
+import { openPlanItemSheet } from './plan.js?v=20261228082714';
+import { openEntrySheet } from './entry.js?v=20261228082714';
+import { openAccounts } from './accounts.js?v=20261228082714';
 
 const HIDE_KEY = 'budzet_guide_hidden';
 const hidden = () => { try { return localStorage.getItem(HIDE_KEY) === '1'; } catch { return false; } };
@@ -22,7 +22,7 @@ function steps(key) {
 export function guideBlock(key) {
   if (hidden()) return '';
   const list = steps(key);
-  if (list.every((s) => s.done)) return '';
+  if (list.every((s) => s.done || s.id === 'acc')) return ''; // stanje na računima nije obavezno
   const n = list.filter((s) => s.done).length;
   return `<section class="card guide">
     <div class="guide-head"><b>👋 Kako da počnete</b><span class="muted small">${n} od ${list.length}</span></div>

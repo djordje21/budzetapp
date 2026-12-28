@@ -1,11 +1,11 @@
 // Kalendar meseca: potrošnja po danima + plate (kad stižu) i rokovi računa iz plana.
-import * as S from '../store.js?v=20261130171853';
-import { txOfMonth } from '../calc.js?v=20261130171853';
-import { esc, fmt, fmtNum, todayISO, daysInMonth, pad, dayLabel, fmtDate } from '../util.js?v=20261130171853';
-import { openSheet } from '../ui.js?v=20261130171853';
-import { paidTx, payItem, PAY_LABELS } from '../pay.js?v=20261130171853';
-import { openEntrySheet } from './entry.js?v=20261130171853';
-import { txRow } from './istorija.js?v=20261130171853';
+import * as S from '../store.js?v=20261228082714';
+import { txOfMonth } from '../calc.js?v=20261228082714';
+import { esc, fmt, fmtNum, todayISO, daysInMonth, pad, dayLabel, fmtDate } from '../util.js?v=20261228082714';
+import { openSheet } from '../ui.js?v=20261228082714';
+import { paidTx, payItem, PAY_LABELS } from '../pay.js?v=20261228082714';
+import { openEntrySheet } from './entry.js?v=20261228082714';
+import { txRow } from './istorija.js?v=20261228082714';
 
 const DOW = ['Pon', 'Uto', 'Sre', 'Čet', 'Pet', 'Sub', 'Ned'];
 const k = (n) => (n >= 1000 ? (Math.round(n / 100) / 10).toString().replace('.', ',') + 'k' : String(Math.round(n)));
