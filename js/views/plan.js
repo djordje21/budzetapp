@@ -1,13 +1,14 @@
 // Plan za mesec: očekivani prihodi, troškovi i štednja.
-import { ico } from '../icons.js?v=20261228082823';
-import * as S from '../store.js?v=20261228082823';
-import { summarize } from '../calc.js?v=20261228082823';
-import { esc, fmt, fmtNum, monthLabel, addMonths, digitsOnly, MONTH_GEN , dayLabel } from '../util.js?v=20261228082823';
-import { openSheet, toast, confirmSheet, moneyInput } from '../ui.js?v=20261228082823';
-import { isPayable, paidTx, payItem, PAY_LABELS } from '../pay.js?v=20261228082823';
-import { openEntrySheet } from './entry.js?v=20261228082823';
-import { openQuickEntry } from './quick.js?v=20261228082823';
-import { monthPhase } from '../calc.js?v=20261228082823';
+import { ico } from '../icons.js?v=20261228170040';
+import * as S from '../store.js?v=20261228170040';
+import { summarize } from '../calc.js?v=20261228170040';
+import { esc, fmt, fmtNum, monthLabel, addMonths, digitsOnly, MONTH_GEN , dayLabel } from '../util.js?v=20261228170040';
+import { openSheet, toast, confirmSheet, moneyInput } from '../ui.js?v=20261228170040';
+import { isPayable, paidTx, payItem, PAY_LABELS } from '../pay.js?v=20261228170040';
+import { openEntrySheet } from './entry.js?v=20261228170040';
+import { moneyNow, bindMoneyNow } from './accounts.js?v=20261228170040';
+import { openQuickEntry } from './quick.js?v=20261228170040';
+import { monthPhase } from '../calc.js?v=20261228170040';
 
 // Sekcija kao padajući meni: naslov sa zbirom uvek vidljiv; zatvorene sekcije se trajno pamte.
 const SEC_KEY = 'budzet_sec_closed';
@@ -47,6 +48,7 @@ export function renderPlan(el, ctx) {
       <button class="btn btn-primary btn-sm" id="fix-pocket">Prebaci</button>
     </div>` : ''}
     ${!plan.length ? '<div class="hint plan-intro">📋 <b>Plan</b> je koliko očekujete da <b>zaradite</b> i <b>potrošite</b> ovog meseca. Dodajte plate, račune, hranu, gorivo... Stvarne troškove kasnije unosite preko dugmeta <b>+</b>.</div>' : ''}
+    ${monthPhase(key) === 'past' ? '' : moneyNow()}
     ${plan.length ? `<section class="card plan-left">
       <span>${left < 0 ? 'Plan je u minusu' : 'Ostaje kad se sve plati'}</span>
       <b class="${left < 0 ? 't-red' : ''}">${fmt(Math.abs(left))}</b>
@@ -82,6 +84,7 @@ export function renderPlan(el, ctx) {
     const item = plan.find((p) => p.id === b.dataset.quick);
     if (item) openQuickEntry({ categoryId: item.categoryId, name: item.name, key });
   }));
+  bindMoneyNow(el);
   // Dodir na iznos: pravo na izmenu plana.
   el.querySelectorAll('[data-amt]').forEach((b) => (b.onclick = (e) => {
     e.stopPropagation();

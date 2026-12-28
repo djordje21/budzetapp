@@ -1,10 +1,10 @@
 // Stanje na računima: Đorđe (OTP), Maksijana (OTP), Keš i zbir.
-import { ico } from '../icons.js?v=20261228082823';
-import * as S from '../store.js?v=20261228082823';
-import * as Sync from '../sync.js?v=20261228082823';
-import { esc, fmt, fmtNum, digitsOnly, todayISO, dayLabel, currentMonthKey, daysInMonth } from '../util.js?v=20261228082823';
-import { openEntrySheet } from './entry.js?v=20261228082823';
-import { openSheet, toast, confirmSheet, countUp, moneyInput, dateInputHTML, syncDateShow } from '../ui.js?v=20261228082823';
+import { ico } from '../icons.js?v=20261228170040';
+import * as S from '../store.js?v=20261228170040';
+import * as Sync from '../sync.js?v=20261228170040';
+import { esc, fmt, fmtNum, digitsOnly, todayISO, dayLabel, currentMonthKey, daysInMonth } from '../util.js?v=20261228170040';
+import { openEntrySheet } from './entry.js?v=20261228170040';
+import { openSheet, toast, confirmSheet, countUp, moneyInput, dateInputHTML, syncDateShow } from '../ui.js?v=20261228170040';
 
 const signed = (n) => (n < 0 ? '−' : '') + fmtNum(Math.abs(n));
 
@@ -20,6 +20,17 @@ export function totals() {
   const known = rows.filter((r) => r.b);
   return { rows, total: known.reduce((s, r) => s + r.b.amount, 0), known: known.length };
 }
+
+// ---- „Ukupno imate sada“: na vrhu Plana i Pregleda ----
+// Računi + keš. Primljena plata se sabira sa ostatkom, plaćen račun se oduzima.
+export function moneyNow() {
+  const { total, known } = totals();
+  return `<button class="card money-now" data-money>
+    <span>Ukupno imate sada<small>${known ? 'računi + keš' : 'dodirni i upiši stanje'}</small></span>
+    <b class="${total < 0 ? 't-red' : ''}">${known ? `${signed(total)} RSD` : '—'}</b><i class="chev">›</i>
+  </button>`;
+}
+export const bindMoneyNow = (el) => el.querySelector('[data-money]')?.addEventListener('click', () => openAccounts());
 
 // ---- Kartica na Pregledu ----
 export function accountsBlock() {

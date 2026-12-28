@@ -1,20 +1,20 @@
 // Početni ekran: plan vs. stvarno za izabrani mesec.
-import { ico } from '../icons.js?v=20261228082823';
-import * as S from '../store.js?v=20261228082823';
-import { summarize, pace, monthPhase } from '../calc.js?v=20261228082823';
-import { esc, fmt, fmtNum, fmtSigned, monthLabel, addMonths, MONTH_GEN } from '../util.js?v=20261228082823';
-import { countUp, animateBars, pct, toast } from '../ui.js?v=20261228082823';
-import { openEntrySheet } from './entry.js?v=20261228082823';
-import { txRow, setHistoryFilter } from './istorija.js?v=20261228082823';
-import { isPayable, paidTx, payItem, PAY_LABELS } from '../pay.js?v=20261228082823';
-import { openDueSheet } from './due-detail.js?v=20261228082823';
-import { cumulativeData, cumulativeChart, bindCumulative } from '../charts.js?v=20261228082823';
-import { accountsBlock, bindAccounts } from './accounts.js?v=20261228082823';
-import { goalsBlock, bindGoals } from './goals.js?v=20261228082823';
-import { openCategoryDetail } from './category-detail.js?v=20261228082823';
-import { currentTip, hideTip, openTip } from './saveti.js?v=20261228082823';
-import { guideBlock, bindGuide } from './guide.js?v=20261228082823';
-import { openQuickEntry } from './quick.js?v=20261228082823';
+import { ico } from '../icons.js?v=20261228170040';
+import * as S from '../store.js?v=20261228170040';
+import { summarize, pace, monthPhase } from '../calc.js?v=20261228170040';
+import { esc, fmt, fmtNum, fmtSigned, monthLabel, addMonths, MONTH_GEN } from '../util.js?v=20261228170040';
+import { countUp, animateBars, pct, toast } from '../ui.js?v=20261228170040';
+import { openEntrySheet } from './entry.js?v=20261228170040';
+import { txRow, setHistoryFilter } from './istorija.js?v=20261228170040';
+import { isPayable, paidTx, payItem, PAY_LABELS } from '../pay.js?v=20261228170040';
+import { openDueSheet } from './due-detail.js?v=20261228170040';
+import { cumulativeData, cumulativeChart, bindCumulative } from '../charts.js?v=20261228170040';
+import { accountsBlock, bindAccounts, moneyNow, bindMoneyNow } from './accounts.js?v=20261228170040';
+import { goalsBlock, bindGoals } from './goals.js?v=20261228170040';
+import { openCategoryDetail } from './category-detail.js?v=20261228170040';
+import { currentTip, hideTip, openTip } from './saveti.js?v=20261228170040';
+import { guideBlock, bindGuide } from './guide.js?v=20261228170040';
+import { openQuickEntry } from './quick.js?v=20261228170040';
 
 export function renderPregled(el, ctx) {
   const key = ctx.month;
@@ -52,6 +52,7 @@ export function renderPregled(el, ctx) {
   const showChart = phase !== 'future' && sum.varActual > 0 && new Set(sum.txs.map((t) => t.date)).size >= 3;
   el.innerHTML = `
     ${guideBlock(key)}
+    ${phase === 'past' ? '' : moneyNow()}
     <section class="hero card clickable ${left < 0 ? 'hero-over' : ''}" role="button" tabindex="0" data-go="report">
       <div class="hero-label">${left < 0 ? `Plan troškova za ${mName} je prekoračen za` : `Ostalo u planu troškova za ${mName}`}</div>
       <div class="hero-value" id="hero-val">0</div>
@@ -89,6 +90,7 @@ export function renderPregled(el, ctx) {
     </details>
   `;
 
+  bindMoneyNow(el);
   countUp(el.querySelector('#hero-val'), 'hero:' + key, Math.abs(left), (n) => fmt(n));
   animateBars(el);
 

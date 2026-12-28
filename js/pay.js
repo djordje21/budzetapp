@@ -1,8 +1,8 @@
 // "Plaćeno" — stavka plana jednim dodirom postaje stvarni unos.
-import * as S from './store.js?v=20261228082823';
-import { todayISO, currentMonthKey, fmtNum, esc, monthLabel } from './util.js?v=20261228082823';
-import { txOfMonth } from './calc.js?v=20261228082823';
-import { toast, openSheet, confetti, burst } from './ui.js?v=20261228082823';
+import * as S from './store.js?v=20261228170040';
+import { todayISO, currentMonthKey, fmtNum, esc, monthLabel } from './util.js?v=20261228170040';
+import { txOfMonth } from './calc.js?v=20261228170040';
+import { toast, openSheet, confetti, burst } from './ui.js?v=20261228170040';
 
 // Koje stavke plana imaju dugme: prihodi, štednja i fiksni troškovi (rate, računi).
 export const isPayable = (item) => {
@@ -30,6 +30,8 @@ export async function payItem(key, item, origin = null) {
     date,
     note: item.name,
     planLine: item.line,
+    // Prihod ide na račun onoga čiji je, bez obzira na to sa čijeg telefona je označen.
+    ...(c.kind === 'income' && item.owner !== 'zaj' && item.owner ? { account: item.owner } : {}),
   });
   burst(origin);
   toast(progressMsg(key, item, c), 'ok', 3200);

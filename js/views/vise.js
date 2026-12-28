@@ -1,9 +1,9 @@
 // Podešavanja: korisnik, tema, kategorije, backup.
-import { ico } from '../icons.js?v=20261228082823';
-import * as S from '../store.js?v=20261228082823';
-import { esc, fmtNum, todayISO, fmtDate, isoOf } from '../util.js?v=20261228082823';
-import { openSheet, toast, confirmSheet } from '../ui.js?v=20261228082823';
-import * as Sync from '../sync.js?v=20261228082823';
+import { ico } from '../icons.js?v=20261228170040';
+import * as S from '../store.js?v=20261228170040';
+import { esc, fmtNum, todayISO, fmtDate, isoOf } from '../util.js?v=20261228170040';
+import { openSheet, toast, confirmSheet } from '../ui.js?v=20261228170040';
+import * as Sync from '../sync.js?v=20261228170040';
 
 // Jedan ekran, tri dela: Nalog, Kategorije, Podešavanja (bira se rutom iz menija).
 export function renderVise(el, ctx) {
