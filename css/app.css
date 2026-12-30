@@ -1068,3 +1068,5 @@ button.tip:active { background: var(--surface-2); }
 .money-now .chev { font-style: normal; color: var(--faint); }
 .money-now + .plan-left b { font-size: 16px; }
 .money-now + .plan-left { padding: 12px 16px; }
+.mark-gap { width: 40px; flex-shrink: 0; }
+.sec .plan-item:has(.mark-gap) { padding-left: 8px; }

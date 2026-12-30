@@ -1,14 +1,14 @@
 // Plan za mesec: očekivani prihodi, troškovi i štednja.
-import { ico } from '../icons.js?v=20261228170040';
-import * as S from '../store.js?v=20261228170040';
-import { summarize } from '../calc.js?v=20261228170040';
-import { esc, fmt, fmtNum, monthLabel, addMonths, digitsOnly, MONTH_GEN , dayLabel } from '../util.js?v=20261228170040';
-import { openSheet, toast, confirmSheet, moneyInput } from '../ui.js?v=20261228170040';
-import { isPayable, paidTx, payItem, PAY_LABELS } from '../pay.js?v=20261228170040';
-import { openEntrySheet } from './entry.js?v=20261228170040';
-import { moneyNow, bindMoneyNow } from './accounts.js?v=20261228170040';
-import { openQuickEntry } from './quick.js?v=20261228170040';
-import { monthPhase } from '../calc.js?v=20261228170040';
+import { ico } from '../icons.js?v=20261230201704';
+import * as S from '../store.js?v=20261230201704';
+import { summarize } from '../calc.js?v=20261230201704';
+import { esc, fmt, fmtNum, monthLabel, addMonths, digitsOnly, MONTH_GEN , dayLabel } from '../util.js?v=20261230201704';
+import { openSheet, toast, confirmSheet, moneyInput } from '../ui.js?v=20261230201704';
+import { isPayable, canPay, paidTx, payItem, PAY_LABELS } from '../pay.js?v=20261230201704';
+import { openEntrySheet } from './entry.js?v=20261230201704';
+import { moneyNow, bindMoneyNow } from './accounts.js?v=20261230201704';
+import { openQuickEntry } from './quick.js?v=20261230201704';
+import { monthPhase } from '../calc.js?v=20261230201704';
 
 // Sekcija kao padajući meni: naslov sa zbirom uvek vidljiv; zatvorene sekcije se trajno pamte.
 const SEC_KEY = 'budzet_sec_closed';
@@ -26,10 +26,9 @@ export function renderPlan(el, ctx) {
   const plan = sum.plan;
   const prevKey = addMonths(key, -1);
   const left = sum.balancePlan;
-  const future = monthPhase(key) === 'future';
 
   // Dva spiska: prihodi i rashodi. Plaćeno/primljeno ide na dno, prigušeno.
-  const isPaid = (p) => !future && isPayable(p) && !!paidTx(key, p);
+  const isPaid = (p) => canPay(key) && isPayable(p) && !!paidTx(key, p);
   const byAmount = (a, b) => isPaid(a) - isPaid(b) || b.amount - a.amount;
   const incomes = plan.filter((p) => S.cat(p.categoryId).kind === 'income').sort(byAmount);
   const outs = plan.filter((p) => S.cat(p.categoryId).kind !== 'income').sort(byAmount);
@@ -130,7 +129,7 @@ const dayNote = (p) => (p.day ? (S.cat(p.categoryId).kind === 'income' ? `stiže
 function itemRow(p, key) {
   const c = S.cat(p.categoryId);
   let mark = '', paid = null, note = dayNote(p);
-  if (monthPhase(key) !== 'future') {
+  if (canPay(key)) {
     if (isPayable(p)) {
       paid = paidTx(key, p);
       const L = PAY_LABELS[c.kind];
@@ -138,7 +137,8 @@ function itemRow(p, key) {
       mark = paid
         ? `<button class="mark on" data-paid="${p.id}" aria-label="${L.done}: ${esc(p.name)}">✓</button>`
         : `<button class="mark" data-pay="${p.id}" aria-label="${L.act}: ${esc(p.name)}"></button>`;
-    } else mark = `<button class="mark mark-add" data-quick="${p.id}" aria-label="Unesi trošak: ${esc(p.name)}">+</button>`;
+    } else if (monthPhase(key) === 'future') mark = '<span class="mark-gap"></span>';
+    else mark = `<button class="mark mark-add" data-quick="${p.id}" aria-label="Unesi trošak: ${esc(p.name)}">+</button>`;
   }
   return `<div class="plan-item ${paid ? 'is-paid' : ''}" role="button" tabindex="0" data-item="${p.id}">
     ${mark}
@@ -249,8 +249,8 @@ export function openPlanItemSheet(key, item, kind = null, presetCat = null) {
 // Dodir na stavku plana: jasan izbor između UNOSA troška i IZMENE plana.
 export function openPlanItemActions(key, item) {
   const c = S.cat(item.categoryId);
-  const future = monthPhase(key) === 'future';
   const payable = isPayable(item);
+  const future = payable ? !canPay(key) : monthPhase(key) === 'future';
   const paid = payable ? paidTx(key, item) : null;
   const r = summarize(key).cats.find((x) => x.cat.id === c.id) || { plan: 0, actual: 0 };
   const L = PAY_LABELS[c.kind];

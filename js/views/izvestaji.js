@@ -1,14 +1,14 @@
 // Izveštaji: dan, nedelja, mesec, kvartal, polugodište, godina.
-import { ico } from '../icons.js?v=20261228170040';
-import * as S from '../store.js?v=20261228170040';
-import { PERIODS, periodOf, shiftAnchor, prevPeriod, txInPeriod, planInPeriod, monthsCovered } from '../period.js?v=20261228170040';
-import { esc, fmt, fmtNum, fmtSigned, todayISO, currentMonthKey, parseISO, isoOf, MONTH_SHORT, pad, fmtDate } from '../util.js?v=20261228170040';
-import { animateBars, pct } from '../ui.js?v=20261228170040';
-import { donutData, donutChart, bindDonut } from '../charts.js?v=20261228170040';
-import { txRow } from './istorija.js?v=20261228170040';
-import { isDaily } from '../calc.js?v=20261228170040';
-import { openCategoryDetail, openCategoryPeriod } from './category-detail.js?v=20261228170040';
-import { openEntrySheet } from './entry.js?v=20261228170040';
+import { ico } from '../icons.js?v=20261230201704';
+import * as S from '../store.js?v=20261230201704';
+import { PERIODS, periodOf, shiftAnchor, prevPeriod, txInPeriod, planInPeriod, monthsCovered } from '../period.js?v=20261230201704';
+import { esc, fmt, fmtNum, fmtSigned, todayISO, currentMonthKey, parseISO, isoOf, MONTH_SHORT, pad, fmtDate } from '../util.js?v=20261230201704';
+import { animateBars, pct } from '../ui.js?v=20261230201704';
+import { donutData, donutChart, bindDonut } from '../charts.js?v=20261230201704';
+import { txRow } from './istorija.js?v=20261230201704';
+import { isDaily } from '../calc.js?v=20261230201704';
+import { openCategoryDetail, openCategoryPeriod } from './category-detail.js?v=20261230201704';
+import { openEntrySheet } from './entry.js?v=20261230201704';
 
 const R = { type: 'month', anchor: null };
 // 1 trošak, 2–4 troška, 5+ troškova (21 trošak, 22 troška...)

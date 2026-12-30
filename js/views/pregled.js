@@ -1,20 +1,20 @@
 // Početni ekran: plan vs. stvarno za izabrani mesec.
-import { ico } from '../icons.js?v=20261228170040';
-import * as S from '../store.js?v=20261228170040';
-import { summarize, pace, monthPhase } from '../calc.js?v=20261228170040';
-import { esc, fmt, fmtNum, fmtSigned, monthLabel, addMonths, MONTH_GEN } from '../util.js?v=20261228170040';
-import { countUp, animateBars, pct, toast } from '../ui.js?v=20261228170040';
-import { openEntrySheet } from './entry.js?v=20261228170040';
-import { txRow, setHistoryFilter } from './istorija.js?v=20261228170040';
-import { isPayable, paidTx, payItem, PAY_LABELS } from '../pay.js?v=20261228170040';
-import { openDueSheet } from './due-detail.js?v=20261228170040';
-import { cumulativeData, cumulativeChart, bindCumulative } from '../charts.js?v=20261228170040';
-import { accountsBlock, bindAccounts, moneyNow, bindMoneyNow } from './accounts.js?v=20261228170040';
-import { goalsBlock, bindGoals } from './goals.js?v=20261228170040';
-import { openCategoryDetail } from './category-detail.js?v=20261228170040';
-import { currentTip, hideTip, openTip } from './saveti.js?v=20261228170040';
-import { guideBlock, bindGuide } from './guide.js?v=20261228170040';
-import { openQuickEntry } from './quick.js?v=20261228170040';
+import { ico } from '../icons.js?v=20261230201704';
+import * as S from '../store.js?v=20261230201704';
+import { summarize, pace, monthPhase } from '../calc.js?v=20261230201704';
+import { esc, fmt, fmtNum, fmtSigned, monthLabel, addMonths, MONTH_GEN } from '../util.js?v=20261230201704';
+import { countUp, animateBars, pct, toast } from '../ui.js?v=20261230201704';
+import { openEntrySheet } from './entry.js?v=20261230201704';
+import { txRow, setHistoryFilter } from './istorija.js?v=20261230201704';
+import { isPayable, canPay, paidTx, payItem, PAY_LABELS } from '../pay.js?v=20261230201704';
+import { openDueSheet } from './due-detail.js?v=20261230201704';
+import { cumulativeData, cumulativeChart, bindCumulative } from '../charts.js?v=20261230201704';
+import { accountsBlock, bindAccounts, moneyNow, bindMoneyNow } from './accounts.js?v=20261230201704';
+import { goalsBlock, bindGoals } from './goals.js?v=20261230201704';
+import { openCategoryDetail } from './category-detail.js?v=20261230201704';
+import { currentTip, hideTip, openTip } from './saveti.js?v=20261230201704';
+import { guideBlock, bindGuide } from './guide.js?v=20261230201704';
+import { openQuickEntry } from './quick.js?v=20261230201704';
 
 export function renderPregled(el, ctx) {
   const key = ctx.month;
@@ -58,7 +58,7 @@ export function renderPregled(el, ctx) {
       <div class="hero-value" id="hero-val">0</div>
       <div class="hero-sub">Potrošeno <b>${fmtNum(tot.expense.actual)}</b> od planiranih <b>${fmtNum(tot.expense.plan)}</b> RSD</div>
       <div class="bar bar-lg"><div class="bar-fill ${left < 0 ? 'is-over' : ''}" data-w="${pct(tot.expense.actual, tot.expense.plan)}"></div></div>
-      ${phase === 'current' ? '' : paceMsg(p, phase, sum)}
+      ${phase === 'current' ? '' : paceMsg(p, phase, sum, key)}
     </section>
 
     ${dueBlock(key, sum, phase)}
@@ -147,7 +147,7 @@ export function renderPregled(el, ctx) {
 }
 
 function dueBlock(key, sum, phase) {
-  if (phase === 'future') return '';
+  if (!canPay(key)) return '';
   const due = sum.plan.filter((p) => isPayable(p) && !paidTx(key, p));
   const all = sum.plan.filter(isPayable);
   if (!all.length) return '';
@@ -237,8 +237,8 @@ function bindTip(el) {
   };
 }
 
-function paceMsg(p, phase, sum) {
-  if (phase === 'future') return `<div class="hint">📅 Budući mesec — ovo je plan. Stvarni unosi kreću kad mesec počne.</div>`;
+function paceMsg(p, phase, sum, key) {
+  if (phase === 'future') return `<div class="hint">📅 ${canPay(key) ? 'Mesec još nije počeo, ali platu i račune već možeš da označiš.' : 'Budući mesec — ovo je plan. Stvarni unosi kreću kad mesec počne.'}</div>`;
   if (phase === 'past') {
     const d = sum.tot.expense.plan - sum.tot.expense.actual;
     return d >= 0

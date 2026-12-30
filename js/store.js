@@ -1,7 +1,7 @@
 // Skladište podataka. Za sada lokalno (localStorage); kasnije se ovde uključuje Supabase
 // bez menjanja ekrana — svi ekrani koriste samo funkcije iz ovog fajla.
 
-import { uid, addMonths } from './util.js?v=20261228170040';
+import { uid, addMonths } from './util.js?v=20261230201704';
 
 const KEY = 'budzetapp_v2';
 
@@ -295,7 +295,9 @@ export function balanceOf(acc) {
   const chk = lastCheck(acc);
   if (!chk) return null;
   const day = localDate(chk.at), t0 = ms(chk.at);
-  const after = (date, createdAt) => date > day || (date === day && ms(createdAt) > t0);
+  // Datum može biti i unapred (plata za naredni mesec), pa presuđuje kad je unos napravljen:
+  // ono što je uneto pre upisanog stanja već je u tom stanju.
+  const after = (date, createdAt) => date >= day && (createdAt ? ms(createdAt) > t0 : date > day);
   let delta = 0, count = 0;
   for (const t of state.transactions) {
     if (accountOf(t) !== acc || !after(t.date, t.createdAt)) continue;
